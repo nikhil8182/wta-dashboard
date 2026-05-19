@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onwords Water Tank Wireless Automation</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ink: #f2efe8;
+  --muted: #9c998f;
+  --dim: #706d65;
+  --coal: #090908;
+  --base: #10100e;
+  --panel: #181813;
+  --panel2: #202018;
+  --rail: #2a281f;
+  --line: #353227;
+  --line2: #494535;
+  --green: #5eb6ff;
+  --cyan: #4cd8ff;
+  --amber: #f0b447;
+  --red: #ff6b5e;
+  --violet: #b892ff;
+  --blue: #5eb6ff;
+  --mono: "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: "Avenir Next", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 42px 42px,
+    linear-gradient(180deg, rgba(255,255,255,.02) 1px, transparent 1px) 0 0 / 42px 42px,
+    radial-gradient(circle at 50% -20%, rgba(94,182,255,.14), transparent 34rem),
+    var(--coal);
+  color: var(--ink);
+  font: 14px/1.45 var(--sans);
+  letter-spacing: 0;
+}
+button, input, select { font: inherit; }
+button {
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #2b2921, #1f1e18);
+  color: var(--ink);
+  min-height: 34px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--green); color: white; }
+button.primary {
+  background: linear-gradient(180deg, #8ed4ff, #3d95ff);
+  border-color: #8ed4ff;
+  color: #04101f;
+  font-weight: 800;
+}
+button.warn { border-color: rgba(240,180,71,.55); color: var(--amber); }
+button.danger { border-color: rgba(255,107,94,.55); color: var(--red); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+input, select {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0d0d0b;
+  color: var(--ink);
+  padding: 0 10px;
+}
+select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 15px) 14px, calc(100% - 10px) 14px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
+label { display: grid; gap: 5px; color: var(--muted); font: 700 10px/1 var(--mono); text-transform: uppercase; }
+code { font-family: var(--mono); color: var(--cyan); }
+.app { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(9,9,8,.88);
+  backdrop-filter: blur(14px) saturate(130%);
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 390px; }
+.mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(from 180deg, #8ed4ff, var(--cyan), #2f78ff, #8ed4ff);
+  color: #070807;
+  font: 900 12px/1 var(--mono);
+}
+.brand strong { display: block; font-size: 19px; line-height: 1.05; letter-spacing: .01em; }
+.brand small { color: var(--muted); font: 700 10px/1.2 var(--mono); text-transform: uppercase; }
+.topstats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  min-height: 30px;
+  padding: 0 10px;
+  background: rgba(24,24,19,.85);
+  color: var(--muted);
+  font: 700 11px var(--mono);
+  white-space: nowrap;
+}
+.chip b { color: var(--ink); font-weight: 800; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); display: inline-block; }
+.dot.live { background: var(--green); box-shadow: 0 0 0 4px rgba(94,182,255,.14), 0 0 14px rgba(94,182,255,.72); }
+.dot.warn { background: var(--amber); box-shadow: 0 0 12px rgba(240,180,71,.55); }
+.dot.bad { background: var(--red); box-shadow: 0 0 12px rgba(255,107,94,.55); }
+.clock { color: var(--ink); font: 800 16px var(--mono); }
+.shell {
+  width: min(1840px, calc(100vw - 24px));
+  height: calc(100vh - 74px);
+  margin: 12px auto;
+  display: grid;
+  grid-template-columns: minmax(520px, 1.22fr) minmax(440px, .95fr) minmax(410px, .83fr);
+  gap: 12px;
+  overflow: hidden;
+}
+.column { display: grid; gap: 12px; align-content: stretch; min-width: 0; min-height: 0; overflow: hidden; }
+.column.left { grid-template-rows: minmax(0, 1fr) 300px; }
+.column.middle { grid-template-rows: minmax(440px, 1.12fr) minmax(330px, .88fr); }
+.column.right { grid-template-rows: auto auto auto minmax(0, 1fr); }
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(31,30,24,.96), rgba(18,18,14,.96));
+  box-shadow: 0 18px 60px rgba(0,0,0,.24);
+  overflow: hidden;
+}
+.panel.ops-only { display: none; }
+.column > .panel { min-height: 0; }
+.column.left > .panel:first-child,
+.column.left > .panel:last-child,
+.column.middle > .panel:first-child,
+.column.middle > .panel:last-child,
+.column.right > .panel:last-child { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255,255,255,.025);
+}
+.panel-title {
+  color: var(--ink);
+  font: 900 11px/1 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.panel-body { padding: 14px; min-height: 0; overflow: hidden; }
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #11110e;
+  color: var(--muted);
+  font: 800 10px/1 var(--mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.status.ok { color: var(--green); }
+.status.info { color: var(--cyan); }
+.status.warn { color: var(--amber); }
+.status.bad { color: var(--red); }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) 1fr;
+  gap: 22px;
+  align-items: stretch;
+  height: 100%;
+}
+.tank-stage {
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, transparent 0 47%, rgba(255,255,255,.06) 49% 51%, transparent 53%),
+    #0b0b09;
+}
+.tank-svg { width: min(250px, 100%); max-width: 100%; height: min(430px, 100%); }
+.tank-shell { fill: #11110f; stroke: var(--line2); stroke-width: 2; }
+.tank-water { fill: url(#water); transition: y .45s ease, height .45s ease; }
+.tank-line { stroke: var(--amber); stroke-width: 1; stroke-dasharray: 4 5; opacity: .75; }
+.tank-beam { stroke: var(--cyan); stroke-width: 1; stroke-dasharray: 4 4; opacity: .7; transition: y2 .45s ease; }
+.tank-label { fill: var(--ink); font: 900 24px var(--mono); text-anchor: middle; paint-order: stroke; stroke: #050505; stroke-width: 4; }
+.tank-sub { fill: var(--muted); font: 800 10px var(--mono); text-anchor: middle; text-transform: uppercase; }
+.readout {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  gap: 12px;
+  min-width: 0;
+  align-content: center;
+}
+.level-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, .62fr);
+  gap: 10px;
+  align-items: stretch;
+}
+.level-block,
+.decision-block {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background:
+    radial-gradient(circle at 16% 12%, rgba(94,182,255,.16), transparent 11rem),
+    #10100d;
+  padding: 14px;
+}
+.level-eyebrow,
+.decision-block span {
+  display: block;
+  color: var(--muted);
+  font: 900 10px/1 var(--mono);
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+.big-number { font: 900 clamp(68px, 6.4vw, 116px)/.82 var(--mono); letter-spacing: 0; color: var(--green); }
+.big-number .unit { font-size: .28em; color: var(--muted); margin-left: 6px; }
+.subline { color: var(--muted); font: 700 12px var(--mono); min-height: 18px; overflow-wrap: anywhere; }
+.decision-block strong {
+  display: block;
+  color: var(--ink);
+  font: 900 22px/1.05 var(--mono);
+  text-transform: uppercase;
+}
+.decision-block small {
+  display: block;
+  color: var(--muted);
+  font: 800 10px/1.35 var(--mono);
+  margin-top: 7px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 8px;
+}
+.metric {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px;
+  background: #11110e;
+  min-width: 0;
+}
+.metric .k { color: var(--muted); font: 800 10px var(--mono); text-transform: uppercase; }
+.metric .v { margin-top: 5px; font: 900 20px/1.1 var(--mono); overflow-wrap: anywhere; }
+.metric .s { margin-top: 4px; color: var(--dim); font: 700 10px var(--mono); overflow-wrap: anywhere; }
+.metrics-primary .metric { min-height: 92px; }
+.metrics-secondary .metric {
+  background: #0d0d0b;
+  min-height: 76px;
+}
+.chart-wrap { height: 100%; min-height: 0; border: 1px solid var(--line); border-radius: 8px; background: #0b0b09; padding: 10px; }
+.chart-wrap svg { width: 100%; height: 100%; display: block; }
+.grid { stroke: #2e2b22; stroke-width: 1; stroke-dasharray: 3 6; }
+.chart-area { fill: rgba(94,182,255,.12); }
+.chart-line { fill: none; stroke: var(--green); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.chart-raw { fill: none; stroke: var(--amber); stroke-width: 1.1; stroke-dasharray: 5 5; opacity: .75; vector-effect: non-scaling-stroke; }
+.chart-dot { fill: var(--green); stroke: #0b0b09; stroke-width: 3; }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 10px;
+}
+.form-grid .wide { grid-column: span 2; }
+.config-panel .panel-body { padding: 10px 14px; }
+.config-panel .form-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.config-panel input,
+.config-panel select,
+.config-panel button { min-height: 29px; }
+.config-panel label { font-size: 9px; gap: 4px; }
+.config-panel .actions { margin-top: 9px !important; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.health-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 8px;
+}
+.system-diagram {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.diagram-canvas {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 28% 22%, rgba(94,182,255,.12), transparent 12rem),
+    radial-gradient(circle at 78% 82%, rgba(76,216,255,.10), transparent 10rem),
+    #0b0b09;
+  overflow: hidden;
+  min-height: 0;
+}
+.diagram-canvas svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.diagram-node { fill: #11110e; stroke: #3b5870; stroke-width: 1.2; }
+.diagram-node.hot { stroke: var(--blue); }
+.diagram-node.motor { stroke: var(--amber); }
+.diagram-line { fill: none; stroke: var(--blue); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 8 7; }
+.diagram-line.secondary { stroke: var(--cyan); stroke-width: 1.5; stroke-dasharray: 4 6; opacity: .85; }
+.diagram-wave { fill: none; stroke: var(--blue); stroke-width: 1.4; opacity: .75; }
+.diagram-text { fill: var(--ink); font: 900 10px var(--mono); text-anchor: middle; text-transform: uppercase; }
+.diagram-small { fill: var(--muted); font: 700 8px var(--mono); text-anchor: middle; }
+.diagram-panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 0;
+}
+.diagram-fact {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #10100d;
+  padding: 10px;
+}
+.diagram-fact strong {
+  display: block;
+  color: var(--blue);
+  font: 900 12px/1.1 var(--mono);
+  text-transform: uppercase;
+}
+.diagram-fact span {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font: 700 10.5px/1.32 var(--mono);
+}
+.health {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px;
+  background: #10100d;
+}
+.health strong { display: block; font: 900 19px/1 var(--mono); }
+.health span { display: block; margin-top: 6px; color: var(--muted); font: 800 10px var(--mono); text-transform: uppercase; }
+.boards { display: grid; gap: 10px; max-height: 100%; overflow: auto; padding-right: 2px; }
+.board {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #12120f;
+  overflow: hidden;
+}
+.board-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.board-name { min-width: 0; }
+.board-name strong { display: block; font: 900 13px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-name small { display: block; margin-top: 3px; color: var(--muted); font: 700 10px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-body { padding: 12px; display: grid; gap: 10px; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; }
+.stat {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  background: #0d0d0b;
+  min-width: 0;
+}
+.stat span { display: block; color: var(--dim); font: 800 9px var(--mono); text-transform: uppercase; }
+.stat b { display: block; margin-top: 4px; font: 900 15px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spark { height: 50px; border: 1px solid var(--line); border-radius: 6px; background: #0b0b09; padding: 5px; }
+.spark svg { width: 100%; height: 100%; display: block; }
+.tank-mini {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0d0d0b;
+  padding: 10px;
+  display: grid;
+  gap: 7px;
+}
+.bar {
+  position: relative;
+  height: 24px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #080807;
+}
+.bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(90deg, var(--red), var(--amber), var(--green));
+  transition: width .3s ease;
+}
+.bar-text {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 900 11px var(--mono);
+  text-shadow: 0 1px 4px #000;
+}
+.chat {
+  height: 150px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #090908;
+  padding: 7px;
+  font: 12px/1.35 var(--mono);
+}
+.board .chat,
+.board .chat-row,
+.board .board-body > .actions,
+.board details { display: none; }
+.msg { margin: 0 0 6px; padding: 6px 7px; border-radius: 5px; background: #14140f; border-left: 3px solid var(--line2); }
+.msg.in { border-left-color: var(--green); }
+.msg.out { border-left-color: var(--cyan); }
+.msg .meta { color: var(--muted); font-size: 10px; margin-bottom: 2px; }
+.chat-row { display: grid; grid-template-columns: 1fr auto; gap: 7px; }
+details { border: 1px solid var(--line); border-radius: 6px; background: #0d0d0b; }
+summary { cursor: pointer; padding: 9px 10px; color: var(--muted); font: 800 10px var(--mono); text-transform: uppercase; }
+.console {
+  height: 170px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  padding: 8px;
+  color: var(--muted);
+  font: 11px/1.45 var(--mono);
+}
+.console-line { white-space: pre-wrap; word-break: break-word; padding: 1px 0; }
+.console-line.RX { color: var(--green); }
+.console-line.TX { color: var(--cyan); }
+.console-line.STAT { color: var(--blue); }
+.console-line.ERROR { color: var(--red); }
+.console-line.RAW { color: var(--muted); }
+.empty {
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--muted);
+  font: 800 12px var(--mono);
+  border: 1px dashed var(--line2);
+  border-radius: 8px;
+  background: #10100d;
+  padding: 16px;
+}
+.stlink-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  width: min(420px, calc(100vw - 32px));
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: #15150f;
+  padding: 12px 14px;
+  box-shadow: 0 20px 80px rgba(0,0,0,.55);
+  display: none;
+  color: var(--ink);
+  font: 700 12px var(--mono);
+}
+.toast.show { display: block; animation: pop .18s ease; }
+@keyframes pop { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 1320px) {
+  .app { height: auto; overflow: visible; }
+  .shell { height: auto; grid-template-columns: 1fr 1fr; overflow: visible; }
+  .column { overflow: visible; }
+  .column.right { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+  .system-diagram { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .topbar { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: 1fr; width: min(100vw - 18px, 720px); }
+  .column.right { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: 1fr; }
+  .tank-stage { min-height: 300px; }
+  .metrics, .form-grid, .health-grid, .stat-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 520px) {
+  .metrics, .form-grid, .health-grid, .stat-grid { grid-template-columns: 1fr; }
+  .form-grid .wide { grid-column: auto; }
+  .chat-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">WTA</div>
+      <div>
+        <strong>Onwords Water Tank Wireless Automation</strong>
+        <small>Wireless sensor + LoRa hub live demonstration</small>
+      </div>
+    </div>
+    <div class="topstats">
+      <span class="chip"><span class="dot" id="liveDot"></span><span id="liveText">connecting</span></span>
+      <span class="chip">USB <b id="usbCount">0</b></span>
+      <span class="chip">ST-Link <b id="stlinkCount">0</b></span>
+      <span class="chip">Source <b id="sourceMini">auto</b></span>
+    </div>
+    <div class="clock" id="clock">--:--:--</div>
+  </header>
+
+  <main class="shell">
+    <section class="column left">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Tank State</span>
+          <span class="status" id="tankStatus"><span class="dot"></span>waiting</span>
+        </div>
+        <div class="panel-body hero">
+          <div class="tank-stage">
+            <svg class="tank-svg" viewBox="0 0 210 360" aria-label="Tank level">
+              <defs>
+                <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#8ed4ff"/>
+                  <stop offset="55%" stop-color="#4cd8ff"/>
+                  <stop offset="100%" stop-color="#2f78ff"/>
+                </linearGradient>
+                <clipPath id="tankClip"><rect x="42" y="58" width="126" height="260" rx="9"/></clipPath>
+              </defs>
+              <rect x="38" y="54" width="134" height="268" rx="12" fill="none" stroke="#494535" stroke-width="2"/>
+              <rect class="tank-shell" x="42" y="58" width="126" height="260" rx="9"/>
+              <line class="tank-beam" id="tankBeam" x1="105" y1="36" x2="105" y2="318"/>
+              <rect x="79" y="20" width="52" height="22" rx="4" fill="#202018" stroke="#494535"/>
+              <circle cx="94" cy="35" r="3" fill="#56d6f2"/>
+              <circle cx="116" cy="35" r="3" fill="#56d6f2"/>
+              <g clip-path="url(#tankClip)">
+                <rect class="tank-water" id="tankWater" x="42" y="318" width="126" height="0"/>
+              </g>
+              <line class="tank-line" id="lowLine" x1="42" x2="168" y1="0" y2="0"/>
+              <line class="tank-line" id="highLine" x1="42" x2="168" y1="0" y2="0"/>
+              <text class="tank-label" id="tankSvgPct" x="105" y="190">--</text>
+              <text class="tank-sub" id="tankSvgSub" x="105" y="212">no reading</text>
+            </svg>
+          </div>
+          <div class="readout">
+            <div class="level-hero">
+              <div class="level-block">
+                <span class="level-eyebrow">Current fill</span>
+                <div class="big-number"><span id="tankPct">--</span><span class="unit">%</span></div>
+                <div class="subline" id="tankSourceLine">No tank source selected</div>
+              </div>
+              <div class="decision-block">
+                <span>Motor decision</span>
+                <strong id="tankAction">Waiting</strong>
+                <small id="tankActionHint">Awaiting valid tank level</small>
+              </div>
+            </div>
+            <div class="metrics metrics-primary">
+              <div class="metric"><div class="k">Water depth</div><div class="v" id="tankLevel">--</div><div class="s" id="tankLevelHint">of configured depth</div></div>
+              <div class="metric"><div class="k">Volume</div><div class="v" id="tankVolume">--</div><div class="s" id="tankVolumeHint">capacity pending</div></div>
+              <div class="metric"><div class="k">Sensor distance</div><div class="v" id="tankDistance">--</div><div class="s" id="tankDistanceHint">raw --</div></div>
+            </div>
+            <div class="metrics metrics-secondary">
+              <div class="metric"><div class="k">Last frame</div><div class="v" id="tankAge">--</div><div class="s" id="tankAgeHint">idle</div></div>
+              <div class="metric"><div class="k">Frame rate</div><div class="v" id="frameRate">--</div><div class="s">last 4 seconds</div></div>
+              <div class="metric"><div class="k">Link</div><div class="v" id="linkQuality">--</div><div class="s" id="linkMeta">local / remote</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Level Trace</span>
+          <span class="status info" id="trendText">no trend</span>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap">
+            <svg viewBox="0 0 600 180" preserveAspectRatio="none">
+              <line class="grid" x1="0" y1="20" x2="600" y2="20"/>
+              <line class="grid" x1="0" y1="60" x2="600" y2="60"/>
+              <line class="grid" x1="0" y1="100" x2="600" y2="100"/>
+              <line class="grid" x1="0" y1="140" x2="600" y2="140"/>
+              <path id="chartArea" class="chart-area" d=""></path>
+              <polyline id="chartRaw" class="chart-raw" points=""></polyline>
+              <polyline id="chartLine" class="chart-line" points=""></polyline>
+              <circle id="chartDot" class="chart-dot" cx="0" cy="0" r="5" style="display:none"></circle>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="column middle">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Wireless Automation Flow</span>
+          <span class="status ok">Live Demo</span>
+        </div>
+        <div class="panel-body">
+          <div class="system-diagram">
+            <div class="diagram-canvas">
+              <svg viewBox="0 0 520 360" preserveAspectRatio="xMidYMid meet" aria-label="Wireless tank automation system diagram">
+                <defs>
+                  <marker id="arrowBlue" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                    <path d="M0,0 L9,4.5 L0,9 Z" fill="#5eb6ff"/>
+                  </marker>
+                  <marker id="arrowCyan" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#4cd8ff"/>
+                  </marker>
+                </defs>
+
+                <rect x="36" y="110" width="118" height="170" rx="14" fill="#0a0a08" stroke="#494535"/>
+                <rect x="52" y="130" width="86" height="130" rx="10" class="diagram-node"/>
+                <rect x="52" y="205" width="86" height="55" rx="0" fill="#2f78ff" opacity=".68"/>
+                <rect x="68" y="84" width="54" height="24" rx="5" class="diagram-node hot"/>
+                <circle cx="85" cy="101" r="3" fill="#4cd8ff"/>
+                <circle cx="105" cy="101" r="3" fill="#4cd8ff"/>
+                <line x1="95" y1="109" x2="95" y2="205" stroke="#4cd8ff" stroke-dasharray="4 5"/>
+                <text x="95" y="292" class="diagram-text">Tank Sensor</text>
+                <text x="95" y="306" class="diagram-small">battery + ultrasonic</text>
+
+                <path d="M150 148 C215 105, 278 105, 344 148" class="diagram-line" marker-end="url(#arrowBlue)"/>
+                <path d="M176 164 C223 138, 271 138, 318 164" class="diagram-wave"/>
+                <path d="M194 180 C229 162, 265 162, 300 180" class="diagram-wave"/>
+                <text x="247" y="118" class="diagram-text" fill="#5eb6ff">LoRa 865 MHz</text>
+                <text x="247" y="134" class="diagram-small">wireless local link</text>
+
+                <rect x="350" y="104" width="112" height="86" rx="12" class="diagram-node hot"/>
+                <rect x="374" y="124" width="64" height="22" rx="4" fill="#16283a" stroke="#5eb6ff"/>
+                <circle cx="392" cy="162" r="6" fill="#5eb6ff"/>
+                <circle cx="420" cy="162" r="6" fill="#4cd8ff"/>
+                <text x="406" y="207" class="diagram-text">Hub</text>
+                <text x="406" y="221" class="diagram-small">near motor</text>
+
+                <path d="M406 190 L406 245" class="diagram-line secondary" marker-end="url(#arrowCyan)"/>
+                <rect x="338" y="250" width="136" height="58" rx="12" class="diagram-node motor"/>
+                <circle cx="374" cy="279" r="15" fill="#1a1510" stroke="#f0b447"/>
+                <path d="M365 279 H383 M374 270 V288" stroke="#f0b447" stroke-width="2"/>
+                <text x="424" y="276" class="diagram-text">Pump</text>
+                <text x="424" y="291" class="diagram-small">relay control</text>
+
+                <path d="M462 147 C496 152, 496 222, 462 232" class="diagram-line secondary" marker-end="url(#arrowCyan)"/>
+                <rect x="454" y="212" width="46" height="74" rx="8" class="diagram-node"/>
+                <rect x="462" y="226" width="30" height="40" rx="3" fill="#142030" stroke="#4cd8ff"/>
+                <circle cx="477" cy="274" r="3" fill="#4cd8ff"/>
+                <text x="477" y="306" class="diagram-text">App</text>
+                <text x="477" y="320" class="diagram-small">alerts</text>
+              </svg>
+            </div>
+            <div class="diagram-panel">
+              <div class="diagram-fact"><strong>No roof wiring</strong><span>The tank-side unit runs from battery and sends level data wirelessly.</span></div>
+              <div class="diagram-fact"><strong>Works without internet</strong><span>The local LoRa link still lets the hub control the motor.</span></div>
+              <div class="diagram-fact"><strong>Automatic pump logic</strong><span>Low level starts the motor; full level stops it before overflow.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Live Wireless Link</span>
+          <span class="status" id="boardSummary">0 attached</span>
+        </div>
+        <div class="panel-body">
+          <div class="boards" id="boards"></div>
+          <div class="empty" id="noBoards">No CP2102N Wio-E5 boards are attached.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="column right">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Sensor Window</span>
+          <span class="status info" id="windowStd">--</span>
+        </div>
+        <div class="panel-body">
+          <div class="health-grid">
+            <div class="health"><strong id="healthN">0</strong><span>Window n</span></div>
+            <div class="health"><strong id="healthOk">0</strong><span>Checksum ok</span></div>
+            <div class="health"><strong id="healthNoEcho">0</strong><span>No echo</span></div>
+            <div class="health"><strong id="healthOor">0</strong><span>Out of range</span></div>
+            <div class="health"><strong id="healthCs">0</strong><span>CS bad</span></div>
+            <div class="health"><strong id="healthRaw">--</strong><span>Raw mm</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel ops-only">
+        <div class="panel-head">
+          <span class="panel-title">ST-Link Flash</span>
+          <span class="status" id="stlinkStatus">not detected</span>
+        </div>
+        <div class="panel-body">
+          <div id="stlinkBody" class="empty">No ST-Link probe is visible.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Radio Contract</span>
+          <span class="status ok">India ISM</span>
+        </div>
+        <div class="panel-body">
+          <div class="health-grid">
+            <div class="health"><strong>865.0</strong><span>MHz</span></div>
+            <div class="health"><strong>SF7</strong><span>Spreading</span></div>
+            <div class="health"><strong>125</strong><span>kHz BW</span></div>
+            <div class="health"><strong>4/5</strong><span>Coding rate</span></div>
+            <div class="health"><strong>0x12</strong><span>Sync word</span></div>
+            <div class="health"><strong>+14</strong><span>dBm TX</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel config-panel">
+        <div class="panel-head">
+          <span class="panel-title">Tank Geometry</span>
+          <span class="status" id="capacityText">-- L</span>
+        </div>
+        <div class="panel-body">
+          <div class="form-grid">
+            <label>Depth mm<input id="cfgDepth" type="number" min="50" max="10000" step="1"></label>
+            <label>Offset mm<input id="cfgOffset" type="number" min="0" max="5000" step="1"></label>
+            <label>Low %<input id="cfgLow" type="number" min="0" max="100" step="1"></label>
+            <label>High %<input id="cfgHigh" type="number" min="0" max="100" step="1"></label>
+            <label class="wide">Source<select id="cfgSource"><option value="">Auto source</option></select></label>
+            <label>Shape<select id="cfgShape"><option value="cylinder">Cylinder</option><option value="rect">Rectangular</option></select></label>
+            <label id="diamField">Diameter mm<input id="cfgDiam" type="number" min="50" max="20000" step="1"></label>
+            <label id="widthField">Width mm<input id="cfgWidth" type="number" min="50" max="20000" step="1"></label>
+            <label id="lengthField">Length mm<input id="cfgLength" type="number" min="50" max="20000" step="1"></label>
+          </div>
+          <div class="actions" style="margin-top:12px">
+            <button id="btnCalFull">Set Full</button>
+            <button id="btnCalEmpty">Set Empty</button>
+            <button id="btnUsPing" class="primary">US_PING</button>
+            <button id="btnResetStats" class="warn">US_RESET</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const CFG_KEY = "wta.wioe5.dashboard.v3";
+const DEFAULT_CFG = {
+  depth_mm: 1000,
+  offset_mm: 100,
+  low_pct: 20,
+  high_pct: 90,
+  shape: "cylinder",
+  diam_mm: 1200,
+  width_mm: 1000,
+  length_mm: 1000,
+  src_port: "",
+};
+const boards = {};
+const tank = {
+  cfg: {...DEFAULT_CFG},
+  knownPorts: new Set(),
+  port: null,
+  kind: "",
+  lastFiltMm: null,
+  lastRawMm: null,
+  lastFrameMs: 0,
+  framesOk: 0,
+  framesNoEcho: 0,
+  framesOor: 0,
+  framesCs: 0,
+  windowN: 0,
+  usstat: null,
+  linkInfo: null,
+  rateBuf: [],
+  series: [],
+  seriesMs: 60_000,
+};
+let stateStream = null;
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+function pid(port) { return port.replace(/[^a-zA-Z0-9]/g, "_"); }
+function nowTime() { return new Date().toTimeString().slice(0, 8); }
+function clamp(value, lo, hi, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+}
+function fmtDuration(sec) {
+  sec = Math.max(0, Number(sec) || 0);
+  if (sec < 60) return `${Math.floor(sec)}s`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ${Math.floor(sec % 60)}s`;
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return `${h}h ${m}m`;
+}
+function ageText(ms) {
+  if (!Number.isFinite(ms)) return "--";
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  const sec = ms / 1000;
+  if (sec < 60) return `${sec.toFixed(1)}s`;
+  return `${Math.floor(sec / 60)}m ${Math.floor(sec % 60)}s`;
+}
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  return n >= 1024 ? `${(n / 1024).toFixed(1)}K` : `${n}B`;
+}
+async function api(path, body) {
+  try {
+    const res = await fetch(path, {
+      method: body ? "POST" : "GET",
+      headers: body ? {"Content-Type": "application/json"} : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return await res.json();
+  } catch (err) {
+    return {ok: false, error: String(err)};
+  }
+}
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove("show"), 4200);
+}
+
+function loadCfg() {
+  try {
+    const raw = localStorage.getItem(CFG_KEY);
+    if (raw) tank.cfg = {...DEFAULT_CFG, ...JSON.parse(raw)};
+  } catch {}
+  writeCfgForm();
+}
+function saveCfg() {
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(tank.cfg)); } catch {}
+}
+function writeCfgForm() {
+  $("cfgDepth").value = tank.cfg.depth_mm;
+  $("cfgOffset").value = tank.cfg.offset_mm;
+  $("cfgLow").value = tank.cfg.low_pct;
+  $("cfgHigh").value = tank.cfg.high_pct;
+  $("cfgShape").value = tank.cfg.shape;
+  $("cfgDiam").value = tank.cfg.diam_mm;
+  $("cfgWidth").value = tank.cfg.width_mm;
+  $("cfgLength").value = tank.cfg.length_mm;
+  $("cfgSource").value = tank.cfg.src_port || "";
+  updateShapeFields();
+}
+function readCfgForm() {
+  tank.cfg.depth_mm = clamp($("cfgDepth").value, 50, 10000, 1000);
+  tank.cfg.offset_mm = clamp($("cfgOffset").value, 0, 5000, 100);
+  tank.cfg.low_pct = clamp($("cfgLow").value, 0, 100, 20);
+  tank.cfg.high_pct = clamp($("cfgHigh").value, 0, 100, 90);
+  tank.cfg.shape = $("cfgShape").value;
+  tank.cfg.diam_mm = clamp($("cfgDiam").value, 50, 20000, 1200);
+  tank.cfg.width_mm = clamp($("cfgWidth").value, 50, 20000, 1000);
+  tank.cfg.length_mm = clamp($("cfgLength").value, 50, 20000, 1000);
+  tank.cfg.src_port = $("cfgSource").value || "";
+  saveCfg();
+}
+function updateShapeFields() {
+  const cyl = tank.cfg.shape === "cylinder";
+  $("diamField").style.display = cyl ? "" : "none";
+  $("widthField").style.display = cyl ? "none" : "";
+  $("lengthField").style.display = cyl ? "none" : "";
+}
+
+function crossSectionMm2(cfg) {
+  if (cfg.shape === "cylinder") return Math.PI * Math.pow(cfg.diam_mm / 2, 2);
+  return cfg.width_mm * cfg.length_mm;
+}
+function volumeLitres(levelMm, cfg) {
+  return levelMm * crossSectionMm2(cfg) / 1e6;
+}
+function pctFromDist(distMm, depth, offset) {
+  return Math.max(0, Math.min(100, (depth + offset - distMm) / depth * 100));
+}
+function levelFromDist(distMm, depth, offset) {
+  return Math.max(0, Math.min(depth, depth + offset - distMm));
+}
+function sourceLabel(port) {
+  return port && boards[port] ? (boards[port].label || port) : port || "auto";
+}
+
+function ensureSourceOption(port, label) {
+  if (!port || tank.knownPorts.has(port)) return;
+  tank.knownPorts.add(port);
+  const opt = document.createElement("option");
+  opt.value = port;
+  opt.textContent = `${label || port} - ${port}`;
+  $("cfgSource").appendChild(opt);
+  $("cfgSource").value = tank.cfg.src_port || "";
+}
+function getSensor(port) {
+  if (!boards[port]) return null;
+  if (!boards[port].sensor) boards[port].sensor = {local: null, remote: null, tx: null};
+  return boards[port].sensor;
+}
+
+function boardHtml(device) {
+  const id = pid(device.port);
+  const label = device.board_label || "Unknown Wio-E5";
+  return `
+    <article class="board" id="board_${id}" data-port="${esc(device.port)}">
+      <div class="board-head">
+        <div class="board-name">
+          <strong>${esc(label)}</strong>
+          <small>${esc(device.port)}</small>
+        </div>
+        <span class="status ok" id="conn_${id}"><span class="dot live"></span>stream</span>
+      </div>
+      <div class="board-body">
+        <div class="stat-grid">
+          <div class="stat"><span>Uptime</span><b id="up_${id}">--</b></div>
+          <div class="stat"><span>TX</span><b id="tx_${id}">0</b></div>
+          <div class="stat"><span>RX</span><b id="rx_${id}">0</b></div>
+          <div class="stat"><span>RSSI</span><b id="rssi_${id}">--</b></div>
+          <div class="stat"><span>SNR</span><b id="snr_${id}">--</b></div>
+          <div class="stat"><span>RAM free</span><b id="ram_${id}">--</b></div>
+        </div>
+        <div class="spark"><svg viewBox="0 0 260 48" preserveAspectRatio="none">
+          <polyline id="rssiLine_${id}" fill="none" stroke="#5eb6ff" stroke-width="2" points=""></polyline>
+          <polyline id="snrLine_${id}" fill="none" stroke="#56d6f2" stroke-width="2" points=""></polyline>
+        </svg></div>
+        <div class="tank-mini">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+            <span class="status" id="role_${id}">idle</span>
+            <span class="subline" id="roleMeta_${id}"></span>
+          </div>
+          <div class="bar"><div class="bar-fill" id="miniFill_${id}"></div><div class="bar-text" id="miniText_${id}">--</div></div>
+          <div class="subline" id="miniLine_${id}">No tank frames</div>
+        </div>
+        <div class="chat" id="chat_${id}"></div>
+        <div class="chat-row">
+          <input id="input_${id}" placeholder="SEND payload">
+          <button class="primary" data-send="${esc(device.port)}">Send</button>
+        </div>
+        <div class="actions">
+          <button data-cmd="${esc(device.port)}" data-value="STAT">STAT</button>
+          <button data-cmd="${esc(device.port)}" data-value="US_PING">US_PING</button>
+          <button data-cmd="${esc(device.port)}" data-value="US_RESET" class="warn">US_RESET</button>
+          <button data-cmd="${esc(device.port)}" data-value="BOOT" class="danger">BOOT</button>
+          <button data-clear="${id}">Clear</button>
+        </div>
+        <details>
+          <summary>Raw UART Console</summary>
+          <div class="console" id="console_${id}"></div>
+        </details>
+      </div>
+    </article>`;
+}
+
+function renderBoards(devices) {
+  const real = devices.filter(d => d.is_cp2102n).sort((a, b) => (a.board_label || a.port).localeCompare(b.board_label || b.port));
+  $("usbCount").textContent = real.length;
+  $("boardSummary").textContent = `${real.length} attached`;
+  $("noBoards").style.display = real.length ? "none" : "";
+  const host = $("boards");
+  const live = new Set(real.map(d => d.port));
+
+  for (const device of real) {
+    const id = pid(device.port);
+    ensureSourceOption(device.port, device.board_label || device.port);
+    if (!boards[device.port]) boards[device.port] = {label: device.board_label || device.port, history: [], log: [], events: []};
+    boards[device.port].label = device.board_label || device.port;
+    if (!$(`board_${id}`)) {
+      host.insertAdjacentHTML("beforeend", boardHtml(device));
+      startBoardStream(device.port);
+    }
+  }
+
+  for (const port of Object.keys(boards)) {
+    if (live.has(port)) continue;
+    if (boards[port].es) { try { boards[port].es.close(); } catch {} }
+    const el = $(`board_${pid(port)}`);
+    if (el) el.remove();
+    delete boards[port];
+    if (tank.port === port) {
+      tank.port = null;
+      tank.lastFrameMs = 0;
+      tank.series = [];
+      pullBestSource();
+    }
+  }
+}
+
+function startBoardStream(port) {
+  if (boards[port].es) return;
+  const es = new EventSource(`/api/board-stream?port=${encodeURIComponent(port)}`);
+  boards[port].es = es;
+  es.addEventListener("ev", event => {
+    try { handleBoardEvent(port, JSON.parse(event.data)); } catch {}
+  });
+  es.onerror = () => {
+    const el = $(`conn_${pid(port)}`);
+    if (el) el.className = "status warn";
+  };
+}
+
+function appendConsole(port, ev) {
+  const id = pid(port);
+  const el = $(`console_${id}`);
+  if (!el) return;
+  const line = document.createElement("div");
+  line.className = `console-line ${ev.type || "RAW"}`;
+  line.textContent = `[${new Date((ev.ts || Date.now() / 1000) * 1000).toTimeString().slice(0, 8)}] ${ev.raw || JSON.stringify(ev)}`;
+  el.appendChild(line);
+  while (el.children.length > 220) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+function appendChat(port, direction, text, meta) {
+  const el = $(`chat_${pid(port)}`);
+  if (!el) return;
+  const msg = document.createElement("div");
+  msg.className = `msg ${direction}`;
+  msg.innerHTML = `<div class="meta">${direction === "in" ? "RX" : "TX"} ${nowTime()} ${esc(meta || "")}</div><div>${esc(text || "")}</div>`;
+  el.appendChild(msg);
+  while (el.children.length > 80) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+function updateBoardStats(port, ev) {
+  if (ev.type !== "STAT") return;
+  const id = pid(port);
+  const uptime = Number(ev.uptime) || 0;
+  $(`up_${id}`).textContent = fmtDuration(uptime);
+  $(`tx_${id}`).textContent = ev.tx;
+  $(`rx_${id}`).textContent = ev.rx;
+  $(`rssi_${id}`).textContent = Number(ev.rssi).toFixed(1);
+  $(`snr_${id}`).textContent = Number(ev.snr).toFixed(1);
+  $(`ram_${id}`).textContent = fmtBytes(ev.free_ram);
+  boards[port].lastStat = ev;
+  boards[port].history.push({rssi: Number(ev.rssi), snr: Number(ev.snr)});
+  if (boards[port].history.length > 80) boards[port].history.shift();
+  drawSpark(port);
+}
+function drawSpark(port) {
+  const hist = boards[port].history;
+  const id = pid(port);
+  const rssi = $(`rssiLine_${id}`);
+  const snr = $(`snrLine_${id}`);
+  if (!rssi || !hist.length) return;
+  const W = 260, H = 48;
+  const x = i => (i / Math.max(1, hist.length - 1)) * W;
+  const yR = v => H - Math.max(0, Math.min(1, (v + 130) / 100)) * H;
+  const yS = v => H - Math.max(0, Math.min(1, (v + 20) / 45)) * H;
+  rssi.setAttribute("points", hist.map((p, i) => `${x(i).toFixed(1)},${yR(p.rssi).toFixed(1)}`).join(" "));
+  snr.setAttribute("points", hist.map((p, i) => `${x(i).toFixed(1)},${yS(p.snr).toFixed(1)}`).join(" "));
+}
+
+function handleBoardEvent(port, ev) {
+  appendConsole(port, ev);
+  if (ev.type === "RX") {
+    const msg = String(ev.msg || "");
+    if (msg && !msg.startsWith("TANK ")) appendChat(port, "in", msg, `rssi=${Number(ev.rssi).toFixed(1)} snr=${Number(ev.snr).toFixed(1)}`);
+  }
+  if (ev.type === "TX") appendChat(port, "out", ev.msg || "", `ok=${ev.ok} count=${ev.count}`);
+  if (ev.type === "RAW" && typeof ev.raw === "string") {
+    if (ev.raw.startsWith("US ") || ev.raw.startsWith("USSTAT ")) handleUsLine(port, ev.raw);
+    if (ev.raw.startsWith("RXTANK ")) handleRxTankLine(port, ev.raw);
+    if (ev.raw.startsWith("TXTANK ")) handleTxTankLine(port, ev.raw);
+  }
+  updateBoardStats(port, ev);
+}
+
+function handleUsLine(port, line) {
+  ensureSourceOption(port, sourceLabel(port));
+  const s = getSensor(port);
+  if (!s) return;
+  if (line.startsWith("USSTAT ")) {
+    const m = line.match(/USSTAT\s+n=(\d+)\s+min=(\d+)\s+max=(\d+)\s+avg=(\d+)\s+stdev=(\d+)\s+spread=(\d+)/);
+    if (m) {
+      if (!s.local) s.local = {};
+      s.local.usstat = {n:+m[1], min:+m[2], max:+m[3], avg:+m[4], stdev:+m[5], spread:+m[6]};
+    }
+  } else if (line.startsWith("US no_data ")) {
+    const m = line.match(/US\s+no_data\s+age_ms=(\d+)\s+ok=(\d+)\s+no_echo=(\d+)\s+oor=(\d+)\s+cs_bad=(\d+)/);
+    if (m) {
+      if (!s.local) s.local = {};
+      Object.assign(s.local, {filtMm: null, rawMm: null, windowN: 0, stats: {ok:+m[2], ne:+m[3], oor:+m[4], cs:+m[5]}, lastMs: Date.now()});
+    }
+  } else {
+    const m = line.match(/US\s+dist_mm=(\d+)\s+raw_mm=(\d+)\s+n=(\d+)\s+ok=(\d+)\s+no_echo=(\d+)\s+oor=(\d+)\s+cs_bad=(\d+)/);
+    if (m) {
+      if (!s.local) s.local = {};
+      Object.assign(s.local, {filtMm:+m[1], rawMm:+m[2], windowN:+m[3], stats: {ok:+m[4], ne:+m[5], oor:+m[6], cs:+m[7]}, lastMs: Date.now()});
+    }
+  }
+  routeSource(port);
+}
+function handleRxTankLine(port, line) {
+  ensureSourceOption(port, sourceLabel(port));
+  const s = getSensor(port);
+  if (!s) return;
+  const m = line.match(/RXTANK\s+rssi=([-\d.]+)\s+snr=([-\d.]+)\s+id=(\S+)\s+d=(\d+)\s+r=(\d+)\s+ne=(\d+)\s+oor=(\d+)\s+cs=(\d+)/);
+  if (!m) return;
+  s.remote = {rssi:+m[1], snr:+m[2], fromId:m[3], filtMm:+m[4], rawMm:+m[5], stats:{ne:+m[6], oor:+m[7], cs:+m[8]}, lastMs: Date.now()};
+  routeSource(port);
+}
+function handleTxTankLine(port, line) {
+  const s = getSensor(port);
+  if (!s) return;
+  const m = line.match(/TXTANK\s+count=(\d+)\s+msg=TANK\s+id=(\S+)\s+d=(\d+)\s+r=(\d+)/);
+  if (!m) return;
+  s.tx = {count:+m[1], fromId:m[2], lastMm:+m[3], rawMm:+m[4], lastMs: Date.now()};
+  routeSource(port);
+}
+function routeSource(port) {
+  refreshBoardTank(port);
+  if (tank.cfg.src_port && tank.cfg.src_port !== port) return;
+  if (!tank.port) {
+    const s = boards[port] && boards[port].sensor;
+    const hasData = s && ((s.local && s.local.filtMm != null) || (s.remote && s.remote.filtMm != null));
+    if (!hasData) return;
+    tank.port = port;
+  }
+  if (tank.port !== port && !tank.cfg.src_port) return;
+  pullCurrentSource();
+}
+function pullBestSource() {
+  for (const port of Object.keys(boards)) {
+    const s = boards[port].sensor;
+    if (s && ((s.local && s.local.filtMm != null) || (s.remote && s.remote.filtMm != null))) {
+      tank.port = port;
+      pullCurrentSource();
+      return;
+    }
+  }
+  renderTank();
+}
+function pullCurrentSource() {
+  if (!tank.port || !boards[tank.port] || !boards[tank.port].sensor) return;
+  const s = boards[tank.port].sensor;
+  const hasLocal = s.local && s.local.filtMm != null;
+  const hasRemote = s.remote && s.remote.filtMm != null;
+  let src = null, kind = "";
+  if (hasLocal && hasRemote) {
+    kind = s.local.lastMs >= s.remote.lastMs ? "local" : "remote";
+    src = kind === "local" ? s.local : s.remote;
+  } else if (hasLocal) {
+    kind = "local"; src = s.local;
+  } else if (hasRemote) {
+    kind = "remote"; src = s.remote;
+  }
+  if (!src) return;
+  const fresh = src.lastMs > tank.lastFrameMs;
+  tank.kind = kind;
+  tank.lastFiltMm = src.filtMm;
+  tank.lastRawMm = src.rawMm;
+  tank.windowN = src.windowN || 0;
+  tank.framesOk = src.stats?.ok || 0;
+  tank.framesNoEcho = src.stats?.ne || 0;
+  tank.framesOor = src.stats?.oor || 0;
+  tank.framesCs = src.stats?.cs || 0;
+  tank.usstat = kind === "local" ? (src.usstat || null) : null;
+  tank.linkInfo = kind === "remote" ? {rssi: src.rssi, snr: src.snr, fromId: src.fromId} : null;
+  if (fresh) {
+    tank.lastFrameMs = src.lastMs;
+    tank.rateBuf.push(src.lastMs);
+    const cutoff = src.lastMs - 4000;
+    while (tank.rateBuf.length && tank.rateBuf[0] < cutoff) tank.rateBuf.shift();
+    pushSeries();
+  }
+  renderTank();
+}
+function pushSeries() {
+  const cfg = tank.cfg;
+  tank.series.push({
+    t: tank.lastFrameMs,
+    pct: tank.lastFiltMm == null ? null : pctFromDist(tank.lastFiltMm, cfg.depth_mm, cfg.offset_mm),
+    rawPct: tank.lastRawMm == null ? null : pctFromDist(tank.lastRawMm, cfg.depth_mm, cfg.offset_mm),
+  });
+  const cutoff = Date.now() - tank.seriesMs;
+  while (tank.series.length && tank.series[0].t < cutoff) tank.series.shift();
+}
+
+function refreshBoardTank(port) {
+  const id = pid(port);
+  const s = boards[port] && boards[port].sensor;
+  const role = $(`role_${id}`);
+  if (!role) return;
+  const fill = $(`miniFill_${id}`);
+  const text = $(`miniText_${id}`);
+  const line = $(`miniLine_${id}`);
+  const meta = $(`roleMeta_${id}`);
+  const now = Date.now();
+  let data = null, mode = "idle";
+  if (s && s.local && s.local.filtMm != null && now - s.local.lastMs < 12000) {
+    data = s.local; mode = now - s.local.lastMs < 2000 ? "local" : "local stale";
+  } else if (s && s.remote && s.remote.filtMm != null && now - s.remote.lastMs < 360000) {
+    data = s.remote; mode = now - s.remote.lastMs < 3000 ? "remote" : "remote stale";
+  }
+  if (!data) {
+    role.className = "status";
+    role.textContent = "idle";
+    fill.style.width = "0%";
+    text.textContent = "--";
+    line.textContent = "No tank frames";
+    meta.textContent = "";
+    return;
+  }
+  const pct = pctFromDist(data.filtMm, tank.cfg.depth_mm, tank.cfg.offset_mm);
+  fill.style.width = `${pct.toFixed(1)}%`;
+  text.textContent = `${pct.toFixed(0)}%`;
+  line.textContent = `${data.filtMm} mm - ${ageText(now - data.lastMs)} ago`;
+  if (mode.startsWith("local")) {
+    role.className = mode.includes("stale") ? "status warn" : "status ok";
+    role.textContent = mode.includes("stale") ? "sensor stale" : "broadcasting";
+    meta.textContent = s.tx ? `id ${s.tx.fromId} / tx ${s.tx.count}` : "";
+  } else {
+    role.className = mode.includes("stale") ? "status warn" : "status info";
+    role.textContent = mode.includes("stale") ? "signal stale" : "receiving";
+    meta.textContent = data.fromId ? `from ${data.fromId}` : "";
+  }
+}
+
+function renderTank() {
+  const cfg = tank.cfg;
+  updateShapeFields();
+  const cap = volumeLitres(cfg.depth_mm, cfg);
+  $("capacityText").textContent = `${cap.toFixed(0)} L`;
+  $("sourceMini").textContent = tank.port ? sourceLabel(tank.port).replace("Board ", "#") : "auto";
+  const lowY = 58 + 260 * (1 - cfg.low_pct / 100);
+  const highY = 58 + 260 * (1 - cfg.high_pct / 100);
+  $("lowLine").setAttribute("y1", lowY.toFixed(1));
+  $("lowLine").setAttribute("y2", lowY.toFixed(1));
+  $("highLine").setAttribute("y1", highY.toFixed(1));
+  $("highLine").setAttribute("y2", highY.toFixed(1));
+
+  if (tank.lastFiltMm == null) {
+    $("tankWater").setAttribute("y", "318");
+    $("tankWater").setAttribute("height", "0");
+    $("tankBeam").setAttribute("y2", "318");
+    $("tankPct").textContent = "--";
+    $("tankSvgPct").textContent = "--";
+    $("tankSvgSub").textContent = "no reading";
+    $("tankLevel").textContent = "--";
+    $("tankVolume").textContent = "--";
+    $("tankDistance").textContent = "--";
+    $("tankDistanceHint").textContent = `raw ${tank.lastRawMm ?? "--"}`;
+    $("tankSourceLine").textContent = tank.port ? `${sourceLabel(tank.port)} selected` : "No tank source selected";
+    $("tankAction").textContent = "Waiting";
+    $("tankActionHint").textContent = "Awaiting valid tank level";
+    setTankStatus("waiting", "");
+    renderChart();
+    renderHealth();
+    return;
+  }
+
+  const pct = pctFromDist(tank.lastFiltMm, cfg.depth_mm, cfg.offset_mm);
+  const level = levelFromDist(tank.lastFiltMm, cfg.depth_mm, cfg.offset_mm);
+  const litres = volumeLitres(level, cfg);
+  const waterH = 260 * pct / 100;
+  const waterY = 318 - waterH;
+  $("tankWater").setAttribute("y", waterY.toFixed(1));
+  $("tankWater").setAttribute("height", waterH.toFixed(1));
+  $("tankBeam").setAttribute("y2", waterY.toFixed(1));
+  $("tankPct").textContent = pct.toFixed(0);
+  $("tankSvgPct").textContent = `${pct.toFixed(0)}%`;
+  $("tankSvgSub").textContent = `${Math.round(level)} mm`;
+  $("tankLevel").textContent = `${Math.round(level)} mm`;
+  $("tankLevelHint").textContent = `of ${cfg.depth_mm} mm tank depth`;
+  $("tankVolume").textContent = `${litres.toFixed(0)} L`;
+  $("tankVolumeHint").textContent = `of ${cap.toFixed(0)} L capacity`;
+  $("tankDistance").textContent = `${tank.lastFiltMm} mm`;
+  $("tankDistanceHint").textContent = `raw ${tank.lastRawMm ?? "--"} mm`;
+  const srcBits = [sourceLabel(tank.port), tank.kind === "remote" && tank.linkInfo ? `via LoRa from ${tank.linkInfo.fromId}` : tank.kind === "local" ? "local ultrasonic" : ""].filter(Boolean);
+  $("tankSourceLine").textContent = srcBits.join(" - ");
+
+  if (pct <= cfg.low_pct) {
+    $("tankAction").textContent = "Pump on";
+    $("tankActionHint").textContent = `Below ${cfg.low_pct}% threshold`;
+    setTankStatus("low", "bad");
+  } else if (pct >= cfg.high_pct) {
+    $("tankAction").textContent = "Pump off";
+    $("tankActionHint").textContent = `Reached ${cfg.high_pct}% full limit`;
+    setTankStatus("near full", "warn");
+  } else {
+    $("tankAction").textContent = "Monitor";
+    $("tankActionHint").textContent = "Level inside configured range";
+    setTankStatus("normal", "ok");
+  }
+  renderChart();
+  renderHealth();
+}
+function setTankStatus(text, tone) {
+  const el = $("tankStatus");
+  el.className = `status ${tone || ""}`;
+  el.innerHTML = `<span class="dot ${tone === "ok" ? "live" : tone === "warn" ? "warn" : tone === "bad" ? "bad" : ""}"></span>${esc(text)}`;
+}
+function renderChart() {
+  const W = 600, H = 180, pad = {l: 8, r: 8, t: 18, b: 18};
+  const now = Date.now();
+  const visible = tank.series.filter(p => p.pct != null && now - p.t <= tank.seriesMs);
+  const x = t => pad.l + ((t - (now - tank.seriesMs)) / tank.seriesMs) * (W - pad.l - pad.r);
+  const y = pct => pad.t + (1 - pct / 100) * (H - pad.t - pad.b);
+  const pts = visible.map(p => `${x(p.t).toFixed(1)},${y(p.pct).toFixed(1)}`).join(" ");
+  const raw = tank.series.filter(p => p.rawPct != null && now - p.t <= tank.seriesMs).map(p => `${x(p.t).toFixed(1)},${y(p.rawPct).toFixed(1)}`).join(" ");
+  $("chartLine").setAttribute("points", pts);
+  $("chartRaw").setAttribute("points", raw);
+  if (visible.length >= 2) {
+    const first = visible[0], last = visible[visible.length - 1];
+    const base = H - pad.b;
+    $("chartArea").setAttribute("d", `M ${x(first.t).toFixed(1)},${base} L ${visible.map(p => `${x(p.t).toFixed(1)},${y(p.pct).toFixed(1)}`).join(" L ")} L ${x(last.t).toFixed(1)},${base} Z`);
+    $("chartDot").style.display = "";
+    $("chartDot").setAttribute("cx", x(last.t).toFixed(1));
+    $("chartDot").setAttribute("cy", y(last.pct).toFixed(1));
+    const trend = last.pct - first.pct;
+    $("trendText").textContent = `${trend >= 0 ? "+" : ""}${trend.toFixed(1)}% / min`;
+    $("trendText").className = `status ${Math.abs(trend) < .5 ? "info" : trend > 0 ? "ok" : "warn"}`;
+  } else {
+    $("chartArea").setAttribute("d", "");
+    $("chartDot").style.display = "none";
+    $("trendText").textContent = "no trend";
+    $("trendText").className = "status info";
+  }
+}
+function renderHealth() {
+  const span = tank.rateBuf.length >= 2 ? (tank.rateBuf[tank.rateBuf.length - 1] - tank.rateBuf[0]) / 1000 : 0;
+  const hz = span > 0 ? (tank.rateBuf.length - 1) / span : 0;
+  $("frameRate").textContent = hz ? `${hz.toFixed(1)}Hz` : "--";
+  $("healthN").textContent = tank.windowN || 0;
+  $("healthOk").textContent = tank.framesOk || 0;
+  $("healthNoEcho").textContent = tank.framesNoEcho || 0;
+  $("healthOor").textContent = tank.framesOor || 0;
+  $("healthCs").textContent = tank.framesCs || 0;
+  $("healthRaw").textContent = tank.lastRawMm == null ? "--" : tank.lastRawMm;
+  $("windowStd").textContent = tank.usstat ? `stdev ${tank.usstat.stdev} mm` : "--";
+  if (tank.linkInfo) {
+    $("linkQuality").textContent = tank.linkInfo.rssi > -70 ? "strong" : tank.linkInfo.rssi > -95 ? "usable" : "weak";
+    $("linkMeta").textContent = `${tank.linkInfo.rssi.toFixed(0)} dBm / ${tank.linkInfo.snr.toFixed(1)} dB`;
+  } else {
+    $("linkQuality").textContent = tank.kind === "local" ? "local" : "--";
+    $("linkMeta").textContent = tank.kind === "local" ? "ultrasonic source" : "local / remote";
+  }
+}
+
+function renderStlink(st) {
+  const count = st ? st.found_count || 0 : 0;
+  $("stlinkCount").textContent = count;
+  const status = $("stlinkStatus");
+  const body = $("stlinkBody");
+  if (!count) {
+    status.className = "status";
+    status.textContent = "not detected";
+    body.className = "empty";
+    body.textContent = "No ST-Link probe is visible.";
+    return;
+  }
+  status.className = "status ok";
+  status.textContent = `${count} detected`;
+  body.className = "";
+  body.innerHTML = `<div class="stlink-actions">
+    <button class="primary" id="parallelFlash">Parallel flash</button>
+    <button id="flashA">Flash chat_a</button>
+    <button id="flashB">Flash chat_b</button>
+    <button id="readOption">Read option bytes</button>
+  </div>`;
+}
+async function parallelFlash() {
+  const probe = await api("/api/raw", {cmd: "st-info --probe"});
+  const serials = [];
+  for (const line of String(probe.stdout || "").split("\n")) {
+    const m = line.match(/serial:\s+([A-F0-9]+)/i);
+    if (m) serials.push(m[1]);
+  }
+  if (serials.length < 2) return toast(`Need 2 ST-Links; found ${serials.length}.`);
+  const res = await api("/api/parallel-flash", {serial_a: serials[0], serial_b: serials[1]});
+  toast(res.ok ? `Parallel flash OK in ${res.elapsed_ms} ms.` : `Parallel flash failed: ${JSON.stringify(res).slice(0, 280)}`);
+}
+async function flashOne(env) {
+  toast(`Flashing ${env}...`);
+  const res = await api("/api/flash", {env});
+  toast(res.rc === 0 ? `${env} flashed OK in ${res.elapsed_ms} ms.` : `${env} failed: ${String(res.stderr || res.error).slice(-240)}`);
+}
+async function readOptionBytes() {
+  const res = await api("/api/optr-read", {});
+  toast(res.decoded ? `OPTR ${res.decoded.optr} / ${res.decoded.rdp_level}` : String(res.stderr || "No option-byte value returned."));
+}
+
+function renderState(state) {
+  $("liveDot").className = "dot live";
+  $("liveText").textContent = "live";
+  renderBoards(state.usb || []);
+  renderStlink(state.stlink || {found_count: 0});
+}
+function connectStateStream() {
+  if (stateStream) { try { stateStream.close(); } catch {} }
+  stateStream = new EventSource("/api/stream");
+  stateStream.addEventListener("state", event => {
+    try { renderState(JSON.parse(event.data)); } catch {}
+  });
+  stateStream.onerror = () => {
+    $("liveDot").className = "dot warn";
+    $("liveText").textContent = "reconnecting";
+  };
+}
+
+async function sendChat(port) {
+  const id = pid(port);
+  const input = $(`input_${id}`);
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  const res = await api("/api/board-chat", {port, text});
+  if (!res.ok) appendChat(port, "out", `error: ${res.error}`, "");
+}
+async function sendCmd(port, cmd) {
+  const res = await api("/api/board-send", {port, cmd});
+  if (!res.ok) toast(`Command failed: ${res.error}`);
+}
+
+document.addEventListener("click", event => {
+  const send = event.target.closest("[data-send]");
+  if (send) sendChat(send.dataset.send);
+  const cmd = event.target.closest("[data-cmd]");
+  if (cmd) sendCmd(cmd.dataset.cmd, cmd.dataset.value);
+  const clear = event.target.closest("[data-clear]");
+  if (clear) {
+    const chat = $(`chat_${clear.dataset.clear}`);
+    const consoleEl = $(`console_${clear.dataset.clear}`);
+    if (chat) chat.innerHTML = "";
+    if (consoleEl) consoleEl.innerHTML = "";
+  }
+  if (event.target.id === "parallelFlash") parallelFlash();
+  if (event.target.id === "flashA") flashOne("chat_a");
+  if (event.target.id === "flashB") flashOne("chat_b");
+  if (event.target.id === "readOption") readOptionBytes();
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Enter") return;
+  const input = event.target.closest("input[id^='input_']");
+  if (!input) return;
+  const card = input.closest("[data-port]");
+  if (card) sendChat(card.dataset.port);
+});
+
+["cfgDepth", "cfgOffset", "cfgLow", "cfgHigh", "cfgDiam", "cfgWidth", "cfgLength"].forEach(id => {
+  $(id).addEventListener("input", () => { readCfgForm(); renderTank(); Object.keys(boards).forEach(refreshBoardTank); });
+});
+$("cfgShape").addEventListener("change", () => { readCfgForm(); updateShapeFields(); renderTank(); });
+$("cfgSource").addEventListener("change", () => {
+  readCfgForm();
+  tank.port = tank.cfg.src_port || null;
+  tank.lastFrameMs = 0;
+  tank.series = [];
+  tank.rateBuf = [];
+  if (tank.port) pullCurrentSource(); else pullBestSource();
+});
+$("btnCalFull").addEventListener("click", () => {
+  if (tank.lastRawMm == null) return toast("No raw distance yet.");
+  tank.cfg.offset_mm = tank.lastRawMm;
+  writeCfgForm();
+  saveCfg();
+  renderTank();
+});
+$("btnCalEmpty").addEventListener("click", () => {
+  if (tank.lastRawMm == null) return toast("No raw distance yet.");
+  const depth = tank.lastRawMm - tank.cfg.offset_mm;
+  if (depth < 50) return toast("Empty distance must be at least 50 mm beyond offset.");
+  tank.cfg.depth_mm = depth;
+  writeCfgForm();
+  saveCfg();
+  renderTank();
+});
+$("btnUsPing").addEventListener("click", () => tank.port ? sendCmd(tank.port, "US_PING") : toast("No active tank source."));
+$("btnResetStats").addEventListener("click", () => {
+  if (!tank.port) return toast("No active tank source.");
+  sendCmd(tank.port, "US_RESET");
+  tank.framesOk = tank.framesNoEcho = tank.framesOor = tank.framesCs = 0;
+  tank.series = [];
+  renderTank();
+});
+
+setInterval(() => {
+  $("clock").textContent = nowTime();
+  if (tank.lastFrameMs) {
+    const age = Date.now() - tank.lastFrameMs;
+    $("tankAge").textContent = ageText(age);
+    const liveMs = tank.kind === "remote" ? 3000 : 1500;
+    const offlineMs = tank.kind === "remote" ? 12000 : 10000;
+    $("tankAgeHint").textContent = age <= liveMs ? "live" : age <= offlineMs ? "stale" : "offline";
+    if (age > offlineMs) {
+      const status = $("tankStatus");
+      if (!status.classList.contains("bad")) setTankStatus("offline", "bad");
+    }
+  }
+  renderChart();
+  Object.keys(boards).forEach(refreshBoardTank);
+}, 250);
+
+loadCfg();
+renderTank();
+connectStateStream();
+api("/api/state").then(state => { if (state && state.usb) renderState(state); });
+</script>
+</body>
+</html>
